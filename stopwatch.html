@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>🎄 크리스마스 스톱워치</title>
+<style>
+  /* ===== 뉴모피즘 토큰 =====
+     모든 요소는 같은 배경색을 공유하고, 깊이는 두 방향의 그림자(밝은쪽/어두운쪽)로만 표현 */
+  :root {
+    --bg:        #e6dfd3;     /* 따뜻한 크림 베이스 */
+    --bg-soft:   #ede6da;
+    --shadow-lt: #ffffff;     /* 좌상단 하이라이트 */
+    --shadow-dk: #b8ad9c;     /* 우하단 그림자 */
+    --text:      #5a4f43;
+    --text-soft: #8a7e6f;
+    --accent-red:   #c2615e;  /* 무광 크리스마스 레드 */
+    --accent-green: #7ea489;  /* 무광 세이지 그린 */
+    --accent-gold:  #c9a96a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    font-family: 'Segoe UI', sans-serif;
+    color: var(--text);
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* 아주 옅은 눈 (뉴모피즘 분위기 유지) */
+  .snow {
+    position: fixed;
+    top: -10px;
+    color: rgba(255,255,255,0.7);
+    pointer-events: none;
+    user-select: none;
+    animation: fall linear infinite;
+    text-shadow: 0 1px 2px rgba(184,173,156,0.3);
+  }
+  @keyframes fall {
+    0%   { transform: translateY(0) translateX(0); opacity: 0; }
+    10%  { opacity: 0.6; }
+    100% { transform: translateY(110vh) translateX(40px); opacity: 0.1; }
+  }
+
+  /* ===== 메인 카드 (Raised) ===== */
+  .stopwatch {
+    position: relative;
+    background: var(--bg);
+    border-radius: 32px;
+    padding: 56px 64px 40px;
+    text-align: center;
+    box-shadow:
+      -14px -14px 30px var(--shadow-lt),
+       14px  14px 30px var(--shadow-dk);
+    z-index: 1;
+  }
+
+  /* 상단 리본 — 부드러운 inset */
+  .stopwatch::before {
+    content: "🎄  ✦  🎁  ✦  🎄";
+    position: absolute;
+    top: -22px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--bg);
+    padding: 8px 22px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    letter-spacing: 6px;
+    color: var(--text-soft);
+    box-shadow:
+      -5px -5px 10px var(--shadow-lt),
+       5px  5px 10px var(--shadow-dk);
+  }
+
+  h1 {
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: 8px;
+    color: var(--text-soft);
+    margin-bottom: 32px;
+    text-transform: uppercase;
+  }
+
+  /* ===== 디스플레이 (Inset, 살짝 음각) ===== */
+  .display {
+    display: inline-block;
+    padding: 24px 40px;
+    margin-bottom: 36px;
+    border-radius: 24px;
+    background: var(--bg);
+    box-shadow:
+      inset  6px  6px 14px var(--shadow-dk),
+      inset -6px -6px 14px var(--shadow-lt);
+    font-size: 4.4rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 300;
+    letter-spacing: 2px;
+    color: var(--text);
+  }
+  .display .ms {
+    font-size: 2.4rem;
+    color: var(--accent-red);
+    opacity: 0.85;
+  }
+
+  /* ===== 버튼 (Raised → 누르면 Inset) ===== */
+  .buttons {
+    display: flex;
+    gap: 14px;
+    justify-content: center;
+    margin-bottom: 28px;
+  }
+  button {
+    padding: 14px 24px;
+    min-width: 96px;
+    font-size: 0.95rem;
+    border: none;
+    border-radius: 16px;
+    background: var(--bg);
+    color: var(--text);
+    cursor: pointer;
+    font-weight: 600;
+    letter-spacing: 1px;
+    transition: box-shadow 0.18s, color 0.18s, transform 0.08s;
+    box-shadow:
+      -6px -6px 12px var(--shadow-lt),
+       6px  6px 12px var(--shadow-dk);
+  }
+  button:hover:not(:disabled) {
+    box-shadow:
+      -8px -8px 16px var(--shadow-lt),
+       8px  8px 16px var(--shadow-dk);
+  }
+  button:active:not(:disabled) {
+    box-shadow:
+      inset  5px  5px 10px var(--shadow-dk),
+      inset -5px -5px 10px var(--shadow-lt);
+    transform: translateY(1px);
+  }
+  button:disabled {
+    cursor: not-allowed;
+    color: rgba(90,79,67,0.35);
+    box-shadow:
+      inset  3px  3px 6px var(--shadow-dk),
+      inset -3px -3px 6px var(--shadow-lt);
+  }
+
+  /* 액센트 컬러는 글자에만 — 뉴모피즘은 면을 평평하게 유지 */
+  .start { color: var(--accent-green); }
+  .stop  { color: var(--accent-red); }
+  .lap   { color: var(--accent-gold); }
+  .reset { color: var(--text-soft); }
+
+  /* ===== 랩 리스트 (Inset 트레이) ===== */
+  .laps {
+    max-height: 180px;
+    overflow-y: auto;
+    text-align: left;
+    padding: 10px;
+    margin-top: 8px;
+    border-radius: 18px;
+    background: var(--bg);
+  }
+  .laps:empty { display: none; }
+  .laps:not(:empty) {
+    box-shadow:
+      inset  5px  5px 10px var(--shadow-dk),
+      inset -5px -5px 10px var(--shadow-lt);
+  }
+  .laps::-webkit-scrollbar { width: 6px; }
+  .laps::-webkit-scrollbar-thumb {
+    background: var(--shadow-dk);
+    border-radius: 3px;
+    opacity: 0.5;
+  }
+  .laps::-webkit-scrollbar-track { background: transparent; }
+
+  .lap-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 14px;
+    margin: 4px 0;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+    font-size: 0.9rem;
+    border-radius: 10px;
+    background: var(--bg);
+    box-shadow:
+      -3px -3px 6px var(--shadow-lt),
+       3px  3px 6px var(--shadow-dk);
+  }
+  .lap-item .label {
+    color: var(--text-soft);
+    font-weight: 600;
+  }
+  .lap-item .label::before {
+    content: "🎀  ";
+    opacity: 0.7;
+  }
+
+  /* ===== 언어 토글 (뉴모피즘 알약) ===== */
+  .lang-toggle {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    display: flex;
+    gap: 4px;
+    background: var(--bg);
+    border-radius: 999px;
+    padding: 6px;
+    z-index: 10;
+    box-shadow:
+      -6px -6px 14px var(--shadow-lt),
+       6px  6px 14px var(--shadow-dk);
+  }
+  .lang-toggle button {
+    padding: 8px 16px;
+    min-width: 0;
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    border-radius: 999px;
+    background: var(--bg);
+    color: var(--text-soft);
+    box-shadow: none;
+  }
+  .lang-toggle button:hover:not(.active) {
+    box-shadow:
+      -3px -3px 6px var(--shadow-lt),
+       3px  3px 6px var(--shadow-dk);
+  }
+  .lang-toggle button.active {
+    color: var(--accent-red);
+    box-shadow:
+      inset  4px  4px 8px var(--shadow-dk),
+      inset -4px -4px 8px var(--shadow-lt);
+  }
+  .lang-toggle button:active:not(:disabled) {
+    transform: none;
+  }
+
+  /* ===== 폭탄 폭발 효과 (밝은 톤 어울리게 조정) ===== */
+  .flash {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(circle at center,
+      #fff 0%,
+      #fde9c5 25%,
+      #f0a880 50%,
+      rgba(194,97,94,0.6) 75%,
+      transparent 100%);
+    opacity: 0;
+    z-index: 50;
+    mix-blend-mode: screen;
+  }
+  .flash.boom { animation: flash 0.6s ease-out; }
+  @keyframes flash {
+    0%   { opacity: 0; }
+    15%  { opacity: 0.85; }
+    100% { opacity: 0; }
+  }
+
+  .boom-emoji {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.2);
+    font-size: 13rem;
+    pointer-events: none;
+    z-index: 60;
+    opacity: 0;
+    text-shadow: 0 0 40px rgba(255,220,150,0.7), 0 0 80px rgba(240,168,128,0.5);
+  }
+  .boom-emoji.boom {
+    animation: boomPop 0.9s cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+  }
+  @keyframes boomPop {
+    0%   { transform: translate(-50%, -50%) scale(0.2) rotate(-30deg); opacity: 0; }
+    25%  { transform: translate(-50%, -50%) scale(1.4) rotate(10deg);  opacity: 1; }
+    60%  { transform: translate(-50%, -50%) scale(1.2) rotate(-5deg);  opacity: 1; }
+    100% { transform: translate(-50%, -50%) scale(2.2) rotate(0deg);   opacity: 0; }
+  }
+
+  .particle {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 55;
+    box-shadow: 0 0 10px currentColor;
+    animation: burst 0.9s ease-out forwards;
+  }
+  @keyframes burst {
+    0%   { transform: translate(-50%, -50%) translate(0, 0) scale(1); opacity: 1; }
+    100% { transform: translate(-50%, -50%) translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; }
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translate(0, 0); }
+    20% { transform: translate(-6px, 3px); }
+    40% { transform: translate(5px, -4px); }
+    60% { transform: translate(-4px, -2px); }
+    80% { transform: translate(3px, 5px); }
+  }
+  .shake { animation: shake 0.5s ease-in-out; }
+</style>
+</head>
+<body>
+  <div class="lang-toggle" id="langToggle">
+    <button data-lang="ko">한</button>
+    <button data-lang="zh">中</button>
+    <button data-lang="ja">日</button>
+  </div>
+
+  <div class="stopwatch">
+    <h1 id="title">Merry Stopwatch</h1>
+    <div class="display">
+      <span id="time">00:00:00</span><span class="ms" id="ms">.00</span>
+    </div>
+    <div class="buttons">
+      <button class="start" id="startBtn">▶ 시작</button>
+      <button class="stop"  id="stopBtn"  disabled>■ 정지</button>
+      <button class="lap"   id="lapBtn"   disabled>🎁 랩</button>
+      <button class="reset" id="resetBtn" disabled>↺ 리셋</button>
+    </div>
+    <div class="laps" id="laps"></div>
+  </div>
+
+<script>
+  // 눈 만들기 (소량 + 옅게)
+  const flakes = ['❄', '❅', '❆', '✦', '✧'];
+  for (let i = 0; i < 24; i++) {
+    const s = document.createElement('div');
+    s.className = 'snow';
+    s.textContent = flakes[Math.floor(Math.random() * flakes.length)];
+    s.style.left = Math.random() * 100 + 'vw';
+    s.style.fontSize = (Math.random() * 0.9 + 0.5) + 'rem';
+    s.style.opacity = Math.random() * 0.4 + 0.2;
+    s.style.animationDuration = (Math.random() * 8 + 7) + 's';
+    s.style.animationDelay = (Math.random() * -10) + 's';
+    document.body.appendChild(s);
+  }
+
+  // 다국어 사전
+  const I18N = {
+    ko: {
+      docTitle: '🎄 크리스마스 스톱워치',
+      title:    'Merry Stopwatch',
+      start: '▶ 시작',
+      stop:  '■ 정지',
+      lap:   '🎁 랩',
+      reset: '↺ 리셋',
+      lapLabel: (n) => `랩 ${n}`,
+    },
+    zh: {
+      docTitle: '🎄 圣诞秒表',
+      title:    '圣诞快乐 · 秒表',
+      start: '▶ 开始',
+      stop:  '■ 停止',
+      lap:   '🎁 计圈',
+      reset: '↺ 重置',
+      lapLabel: (n) => `第 ${n} 圈`,
+    },
+    ja: {
+      docTitle: '🎄 クリスマス ストップウォッチ',
+      title:    'メリー・ストップウォッチ',
+      start: '▶ スタート',
+      stop:  '■ ストップ',
+      lap:   '🎁 ラップ',
+      reset: '↺ リセット',
+      lapLabel: (n) => `ラップ ${n}`,
+    },
+  };
+  let currentLang = 'ko';
+
+  const titleEl    = document.getElementById('title');
+  const langToggle = document.getElementById('langToggle');
+
+  const timeEl  = document.getElementById('time');
+  const msEl    = document.getElementById('ms');
+  const startBtn = document.getElementById('startBtn');
+  const stopBtn  = document.getElementById('stopBtn');
+  const lapBtn   = document.getElementById('lapBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const lapsEl   = document.getElementById('laps');
+
+  function applyLang(lang) {
+    currentLang = lang;
+    const t = I18N[lang];
+    document.documentElement.lang = lang;
+    document.title = t.docTitle;
+    titleEl.textContent = t.title;
+    startBtn.textContent = t.start;
+    stopBtn.textContent  = t.stop;
+    lapBtn.textContent   = t.lap;
+    resetBtn.textContent = t.reset;
+    langToggle.querySelectorAll('button').forEach(b => {
+      b.classList.toggle('active', b.dataset.lang === lang);
+    });
+    lapsEl.querySelectorAll('.lap-item').forEach((item, idx, arr) => {
+      const n = arr.length - idx;
+      item.querySelector('.label').textContent = t.lapLabel(n);
+    });
+  }
+
+  langToggle.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-lang]');
+    if (btn) applyLang(btn.dataset.lang);
+  });
+
+  let startTime = 0;
+  let elapsed = 0;
+  let timerId = null;
+  let lapCount = 0;
+  let lastBoomStep = 0;
+
+  // 💣 폭탄 효과
+  function boom() {
+    const flash = document.createElement('div');
+    flash.className = 'flash boom';
+    document.body.appendChild(flash);
+    flash.addEventListener('animationend', () => flash.remove());
+
+    const emojis = ['💥', '🎆', '🎇', '🧨'];
+    const em = document.createElement('div');
+    em.className = 'boom-emoji boom';
+    em.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+    document.body.appendChild(em);
+    em.addEventListener('animationend', () => em.remove());
+
+    const colors = ['#fde9c5', '#f0a880', '#c2615e', '#7ea489', '#c9a96a'];
+    const count = 24;
+    for (let i = 0; i < count; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+      const dist = 180 + Math.random() * 220;
+      p.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+      p.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
+      const c = colors[Math.floor(Math.random() * colors.length)];
+      p.style.background = c;
+      p.style.color = c;
+      document.body.appendChild(p);
+      p.addEventListener('animationend', () => p.remove());
+    }
+
+    const card = document.querySelector('.stopwatch');
+    card.classList.remove('shake');
+    void card.offsetWidth;
+    card.classList.add('shake');
+  }
+
+  const pad = (n, len = 2) => String(n).padStart(len, '0');
+
+  function format(ms) {
+    const h  = Math.floor(ms / 3600000);
+    const m  = Math.floor((ms % 3600000) / 60000);
+    const s  = Math.floor((ms % 60000) / 1000);
+    const cs = Math.floor((ms % 1000) / 10);
+    return { main: `${pad(h)}:${pad(m)}:${pad(s)}`, ms: `.${pad(cs)}` };
+  }
+
+  function render() {
+    const now = performance.now();
+    const total = elapsed + (timerId ? now - startTime : 0);
+    const f = format(total);
+    timeEl.textContent = f.main;
+    msEl.textContent   = f.ms;
+
+    const step = Math.floor(total / 10000);
+    if (timerId && step > lastBoomStep) {
+      lastBoomStep = step;
+      boom();
+    }
+  }
+
+  function tick() {
+    render();
+    timerId = requestAnimationFrame(tick);
+  }
+
+  startBtn.onclick = () => {
+    startTime = performance.now();
+    tick();
+    startBtn.disabled = true;
+    stopBtn.disabled  = false;
+    lapBtn.disabled   = false;
+    resetBtn.disabled = false;
+  };
+
+  stopBtn.onclick = () => {
+    elapsed += performance.now() - startTime;
+    cancelAnimationFrame(timerId);
+    timerId = null;
+    startBtn.disabled = false;
+    stopBtn.disabled  = true;
+    lapBtn.disabled   = true;
+  };
+
+  lapBtn.onclick = () => {
+    const total = elapsed + (timerId ? performance.now() - startTime : 0);
+    const f = format(total);
+    lapCount += 1;
+    const div = document.createElement('div');
+    div.className = 'lap-item';
+    const label = I18N[currentLang].lapLabel(lapCount);
+    div.innerHTML = `<span class="label">${label}</span><span>${f.main}${f.ms}</span>`;
+    lapsEl.prepend(div);
+  };
+
+  resetBtn.onclick = () => {
+    cancelAnimationFrame(timerId);
+    timerId = null;
+    elapsed = 0;
+    lapCount = 0;
+    lastBoomStep = 0;
+    lapsEl.innerHTML = '';
+    render();
+    startBtn.disabled = false;
+    stopBtn.disabled  = true;
+    lapBtn.disabled   = true;
+    resetBtn.disabled = true;
+  };
+
+  render();
+  applyLang('ko');
+</script>
+</body>
+</html>
